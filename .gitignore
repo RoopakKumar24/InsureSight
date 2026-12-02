@@ -1,0 +1,51 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+venv/
+.venv/
+env/
+
+# Runtime streaming state
+streaming/state/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Airflow
+airflow.cfg
+airflow.db
+airflow.db-wal
+airflow.db-shm
+logs/
+
+# Databricks
+.databricks/
+
+# Credentials and private keys
+*.pem
+*.key
+*secret*
+*token*
+
+# Test output
+.pytest_cache/
+.coverage
+htmlcov/
+test-results.xml
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.log
