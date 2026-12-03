@@ -49,3 +49,5 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.log
+source/data_generator/.env
+source/data_generator/venv/
