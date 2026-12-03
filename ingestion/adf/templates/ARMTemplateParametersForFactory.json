@@ -1,0 +1,24 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "factoryName": {
+            "value": "InsureSight"
+        },
+        "LS_MySQL_InsureSight_password": {
+            "value": ""
+        },
+        "LS_MySQL_InsureSight_properties_typeProperties_server": {
+            "value": "127.0.0.1"
+        },
+        "LS_MySQL_InsureSight_properties_typeProperties_database": {
+            "value": "insuresight"
+        },
+        "LS_MySQL_InsureSight_properties_typeProperties_username": {
+            "value": "insuresight_user"
+        },
+        "AzureDataLakeStorage1_properties_typeProperties_url": {
+            "value": "https://roopakdataengdev2026.dfs.core.windows.net/"
+        }
+    }
+}

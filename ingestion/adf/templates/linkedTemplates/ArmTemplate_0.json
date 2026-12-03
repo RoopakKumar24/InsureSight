@@ -1,0 +1,1104 @@
+{
+    "$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "factoryName": {
+            "type": "string",
+            "metadata": "Data Factory name",
+            "defaultValue": "InsureSight"
+        },
+        "LS_MySQL_InsureSight_password": {
+            "type": "secureString",
+            "metadata": "Secure string for 'password' of 'LS_MySQL_InsureSight'"
+        },
+        "LS_MySQL_InsureSight_properties_typeProperties_server": {
+            "type": "string",
+            "defaultValue": "127.0.0.1"
+        },
+        "LS_MySQL_InsureSight_properties_typeProperties_database": {
+            "type": "string",
+            "defaultValue": "insuresight"
+        },
+        "LS_MySQL_InsureSight_properties_typeProperties_username": {
+            "type": "string",
+            "defaultValue": "insuresight_user"
+        },
+        "AzureDataLakeStorage1_properties_typeProperties_url": {
+            "type": "string",
+            "defaultValue": "https://roopakdataengdev2026.dfs.core.windows.net/"
+        }
+    },
+    "variables": {
+        "factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+    },
+    "resources": [
+        {
+            "name": "[concat(parameters('factoryName'), '/default')]",
+            "type": "Microsoft.DataFactory/factories/managedVirtualNetworks",
+            "apiVersion": "2018-06-01",
+            "properties": {},
+            "dependsOn": []
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/IR-InsureSight-MySQL')]",
+            "type": "Microsoft.DataFactory/factories/integrationRuntimes",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "type": "SelfHosted",
+                "typeProperties": {}
+            },
+            "dependsOn": []
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/LS_MySQL_InsureSight')]",
+            "type": "Microsoft.DataFactory/factories/linkedServices",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "annotations": [],
+                "type": "MySql",
+                "typeProperties": {
+                    "server": "[parameters('LS_MySQL_InsureSight_properties_typeProperties_server')]",
+                    "port": 3306,
+                    "database": "[parameters('LS_MySQL_InsureSight_properties_typeProperties_database')]",
+                    "username": "[parameters('LS_MySQL_InsureSight_properties_typeProperties_username')]",
+                    "sslMode": 1,
+                    "useSystemTrustStore": 0,
+                    "password": {
+                        "type": "SecureString",
+                        "value": "[parameters('LS_MySQL_InsureSight_password')]"
+                    },
+                    "driverVersion": "v2"
+                },
+                "connectVia": {
+                    "referenceName": "IR-InsureSight-MySQL",
+                    "type": "IntegrationRuntimeReference"
+                }
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/integrationRuntimes/IR-InsureSight-MySQL')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/AutoResolveIntegrationRuntime')]",
+            "type": "Microsoft.DataFactory/factories/integrationRuntimes",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "type": "Managed",
+                "typeProperties": {
+                    "computeProperties": {
+                        "location": "AutoResolve",
+                        "dataFlowProperties": {
+                            "computeType": "General",
+                            "coreCount": 8,
+                            "timeToLive": 0
+                        }
+                    }
+                },
+                "managedVirtualNetwork": {
+                    "type": "ManagedVirtualNetworkReference",
+                    "referenceName": "default"
+                }
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/managedVirtualNetworks/default')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/AzureDataLakeStorage1')]",
+            "type": "Microsoft.DataFactory/factories/linkedServices",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "annotations": [],
+                "type": "AzureBlobFS",
+                "typeProperties": {
+                    "url": "[parameters('AzureDataLakeStorage1_properties_typeProperties_url')]"
+                },
+                "connectVia": {
+                    "referenceName": "AutoResolveIntegrationRuntime",
+                    "type": "IntegrationRuntimeReference"
+                }
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/integrationRuntimes/AutoResolveIntegrationRuntime')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/MySqlTable1')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "LS_MySQL_InsureSight",
+                    "type": "LinkedServiceReference"
+                },
+                "annotations": [],
+                "type": "MySqlTable",
+                "schema": [],
+                "typeProperties": {
+                    "tableName": "`customers`"
+                }
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/LS_MySQL_InsureSight')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/DS_MySQL_Generic')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "LS_MySQL_InsureSight",
+                    "type": "LinkedServiceReference"
+                },
+                "parameters": {
+                    "TableName": {
+                        "type": "string",
+                        "defaultValue": "customers"
+                    }
+                },
+                "annotations": [],
+                "type": "MySqlTable",
+                "schema": [],
+                "typeProperties": {
+                    "tableName": {
+                        "value": "@dataset().TableName",
+                        "type": "Expression"
+                    }
+                }
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/LS_MySQL_InsureSight')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/MySqlTable2')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "LS_MySQL_InsureSight",
+                    "type": "LinkedServiceReference"
+                },
+                "annotations": [],
+                "type": "MySqlTable",
+                "schema": [],
+                "typeProperties": {}
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/LS_MySQL_InsureSight')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/DelimitedText1')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "AzureDataLakeStorage1",
+                    "type": "LinkedServiceReference"
+                },
+                "annotations": [],
+                "type": "DelimitedText",
+                "typeProperties": {
+                    "location": {
+                        "type": "AzureBlobFSLocation",
+                        "fileName": "customers.csv",
+                        "folderPath": "landing/customers",
+                        "fileSystem": "insuresight"
+                    },
+                    "columnDelimiter": ",",
+                    "escapeChar": "\\",
+                    "firstRowAsHeader": true,
+                    "quoteChar": "\""
+                },
+                "schema": []
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStorage1')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/DS_ADLS_Generic')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "AzureDataLakeStorage1",
+                    "type": "LinkedServiceReference"
+                },
+                "parameters": {
+                    "DirectoryName": {
+                        "type": "string",
+                        "defaultValue": "customers"
+                    },
+                    "FileName": {
+                        "type": "string",
+                        "defaultValue": "customers.csv"
+                    }
+                },
+                "annotations": [],
+                "type": "DelimitedText",
+                "typeProperties": {
+                    "location": {
+                        "type": "AzureBlobFSLocation",
+                        "fileName": {
+                            "value": "@dataset().FileName",
+                            "type": "Expression"
+                        },
+                        "folderPath": {
+                            "value": "@concat('landing/', dataset().DirectoryName)",
+                            "type": "Expression"
+                        },
+                        "fileSystem": "insuresight"
+                    },
+                    "columnDelimiter": ",",
+                    "escapeChar": "\\",
+                    "firstRowAsHeader": true,
+                    "quoteChar": "\""
+                },
+                "schema": []
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStorage1')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/DS_ADLS_Incremental')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "AzureDataLakeStorage1",
+                    "type": "LinkedServiceReference"
+                },
+                "parameters": {
+                    "TableName": {
+                        "type": "string",
+                        "defaultValue": "claims"
+                    },
+                    "BatchId": {
+                        "type": "string",
+                        "defaultValue": "test_batch"
+                    },
+                    "FileName": {
+                        "type": "string",
+                        "defaultValue": "claims.csv"
+                    }
+                },
+                "annotations": [],
+                "type": "DelimitedText",
+                "typeProperties": {
+                    "location": {
+                        "type": "AzureBlobFSLocation",
+                        "fileName": {
+                            "value": "@dataset().FileName",
+                            "type": "Expression"
+                        },
+                        "folderPath": {
+                            "value": "@concat('incremental/', dataset().TableName, '/', dataset().BatchId)",
+                            "type": "Expression"
+                        },
+                        "fileSystem": "insuresight"
+                    },
+                    "columnDelimiter": ",",
+                    "escapeChar": "\\",
+                    "firstRowAsHeader": true,
+                    "quoteChar": "\""
+                },
+                "schema": []
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStorage1')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/DS_ADLS_Watermark')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "AzureDataLakeStorage1",
+                    "type": "LinkedServiceReference"
+                },
+                "parameters": {
+                    "TableName": {
+                        "type": "string",
+                        "defaultValue": "claims"
+                    }
+                },
+                "annotations": [],
+                "type": "DelimitedText",
+                "typeProperties": {
+                    "location": {
+                        "type": "AzureBlobFSLocation",
+                        "fileName": {
+                            "value": "@concat(dataset().TableName,'.csv')",
+                            "type": "Expression"
+                        },
+                        "folderPath": "control/watermarks",
+                        "fileSystem": "insuresight"
+                    },
+                    "columnDelimiter": ",",
+                    "escapeChar": "\\",
+                    "firstRowAsHeader": true,
+                    "quoteChar": "\""
+                },
+                "schema": []
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/AzureDataLakeStorage1')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/PL_MySQL_To_ADLS_Customers')]",
+            "type": "Microsoft.DataFactory/factories/pipelines",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "activities": [
+                    {
+                        "name": "Copy_Customers_MySQL_To_ADLS",
+                        "type": "Copy",
+                        "dependsOn": [],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "source": {
+                                "type": "MySqlSource"
+                            },
+                            "sink": {
+                                "type": "DelimitedTextSink",
+                                "storeSettings": {
+                                    "type": "AzureBlobFSWriteSettings",
+                                    "copyBehavior": "PreserveHierarchy"
+                                },
+                                "formatSettings": {
+                                    "type": "DelimitedTextWriteSettings",
+                                    "quoteAllText": true,
+                                    "fileExtension": ".txt"
+                                }
+                            },
+                            "enableStaging": false,
+                            "translator": {
+                                "type": "TabularTranslator",
+                                "mappings": [
+                                    {
+                                        "source": {
+                                            "name": "customer_id",
+                                            "type": "Int64",
+                                            "physicalType": "Int64"
+                                        },
+                                        "sink": {
+                                            "name": "customer_id",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "first_name",
+                                            "type": "String",
+                                            "physicalType": "VarChar"
+                                        },
+                                        "sink": {
+                                            "name": "first_name",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "last_name",
+                                            "type": "String",
+                                            "physicalType": "VarChar"
+                                        },
+                                        "sink": {
+                                            "name": "last_name",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "email",
+                                            "type": "String",
+                                            "physicalType": "VarChar"
+                                        },
+                                        "sink": {
+                                            "name": "email",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "phone",
+                                            "type": "String",
+                                            "physicalType": "VarChar"
+                                        },
+                                        "sink": {
+                                            "name": "phone",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "date_of_birth",
+                                            "type": "DateTime",
+                                            "physicalType": "Date"
+                                        },
+                                        "sink": {
+                                            "name": "date_of_birth",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "gender",
+                                            "type": "String",
+                                            "physicalType": "VarChar"
+                                        },
+                                        "sink": {
+                                            "name": "gender",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "city",
+                                            "type": "String",
+                                            "physicalType": "VarChar"
+                                        },
+                                        "sink": {
+                                            "name": "city",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "state",
+                                            "type": "String",
+                                            "physicalType": "VarChar"
+                                        },
+                                        "sink": {
+                                            "name": "state",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "country",
+                                            "type": "String",
+                                            "physicalType": "VarChar"
+                                        },
+                                        "sink": {
+                                            "name": "country",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "customer_status",
+                                            "type": "String",
+                                            "physicalType": "VarChar"
+                                        },
+                                        "sink": {
+                                            "name": "customer_status",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "created_at",
+                                            "type": "DateTime",
+                                            "physicalType": "DateTime"
+                                        },
+                                        "sink": {
+                                            "name": "created_at",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "name": "updated_at",
+                                            "type": "DateTime",
+                                            "physicalType": "DateTime"
+                                        },
+                                        "sink": {
+                                            "name": "updated_at",
+                                            "type": "String",
+                                            "physicalType": "String"
+                                        }
+                                    }
+                                ],
+                                "typeConversion": true,
+                                "typeConversionSettings": {
+                                    "allowDataTruncation": true,
+                                    "treatBooleanAsNumber": false
+                                }
+                            }
+                        },
+                        "inputs": [
+                            {
+                                "referenceName": "MySqlTable1",
+                                "type": "DatasetReference",
+                                "parameters": {}
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "referenceName": "DelimitedText1",
+                                "type": "DatasetReference",
+                                "parameters": {}
+                            }
+                        ]
+                    }
+                ],
+                "policy": {
+                    "elapsedTimeMetric": {}
+                },
+                "annotations": [],
+                "lastPublishTime": "2026-11-29T04:54:02Z"
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/datasets/MySqlTable1')]",
+                "[concat(variables('factoryId'), '/datasets/DelimitedText1')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/PL_MySQL_To_ADLS_Generic')]",
+            "type": "Microsoft.DataFactory/factories/pipelines",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "activities": [
+                    {
+                        "name": "Copy_Generic_MySQL_To_ADLS",
+                        "type": "Copy",
+                        "dependsOn": [],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "source": {
+                                "type": "MySqlSource"
+                            },
+                            "sink": {
+                                "type": "DelimitedTextSink",
+                                "storeSettings": {
+                                    "type": "AzureBlobFSWriteSettings"
+                                },
+                                "formatSettings": {
+                                    "type": "DelimitedTextWriteSettings",
+                                    "quoteAllText": true,
+                                    "fileExtension": ".txt"
+                                }
+                            },
+                            "enableStaging": false,
+                            "translator": {
+                                "type": "TabularTranslator",
+                                "typeConversion": true,
+                                "typeConversionSettings": {
+                                    "allowDataTruncation": true,
+                                    "treatBooleanAsNumber": false
+                                }
+                            }
+                        },
+                        "inputs": [
+                            {
+                                "referenceName": "DS_MySQL_Generic",
+                                "type": "DatasetReference",
+                                "parameters": {
+                                    "TableName": "@pipeline().parameters.p_TableName"
+                                }
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "referenceName": "DS_ADLS_Generic",
+                                "type": "DatasetReference",
+                                "parameters": {
+                                    "DirectoryName": "@pipeline().parameters.p_TableName",
+                                    "FileName": "@concat(pipeline().parameters.p_TableName, '.csv')"
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "policy": {
+                    "elapsedTimeMetric": {}
+                },
+                "parameters": {
+                    "p_TableName": {
+                        "type": "string",
+                        "defaultValue": "customers"
+                    }
+                },
+                "annotations": [],
+                "lastPublishTime": "2026-11-30T05:34:29Z"
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/datasets/DS_MySQL_Generic')]",
+                "[concat(variables('factoryId'), '/datasets/DS_ADLS_Generic')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/PL_Initialize_Watermarks')]",
+            "type": "Microsoft.DataFactory/factories/pipelines",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "activities": [
+                    {
+                        "name": "ForEach1",
+                        "type": "ForEach",
+                        "dependsOn": [],
+                        "userProperties": [],
+                        "typeProperties": {
+                            "items": {
+                                "value": "@createArray(\n    'customers',\n    'policies',\n    'claims',\n    'claim_assessments',\n    'claim_payments',\n    'claim_status_history'\n)",
+                                "type": "Expression"
+                            },
+                            "isSequential": true,
+                            "activities": [
+                                {
+                                    "name": "Copy_Initialize_Watermark",
+                                    "type": "Copy",
+                                    "dependsOn": [],
+                                    "policy": {
+                                        "timeout": "0.12:00:00",
+                                        "retry": 0,
+                                        "retryIntervalInSeconds": 30,
+                                        "secureOutput": false,
+                                        "secureInput": false
+                                    },
+                                    "userProperties": [],
+                                    "typeProperties": {
+                                        "source": {
+                                            "type": "MySqlSource",
+                                            "query": {
+                                                "value": "@concat(\n    'SELECT ',\n    '''', item(), ''' AS table_name, ',\n    '''1900-01-01 00:00:00.000'' AS watermark_value, ',\n    '''PENDING'' AS last_run_status'\n)",
+                                                "type": "Expression"
+                                            }
+                                        },
+                                        "sink": {
+                                            "type": "DelimitedTextSink",
+                                            "storeSettings": {
+                                                "type": "AzureBlobFSWriteSettings"
+                                            },
+                                            "formatSettings": {
+                                                "type": "DelimitedTextWriteSettings",
+                                                "quoteAllText": true,
+                                                "fileExtension": ".txt"
+                                            }
+                                        },
+                                        "enableStaging": false,
+                                        "translator": {
+                                            "type": "TabularTranslator",
+                                            "typeConversion": true,
+                                            "typeConversionSettings": {
+                                                "allowDataTruncation": true,
+                                                "treatBooleanAsNumber": false
+                                            }
+                                        }
+                                    },
+                                    "inputs": [
+                                        {
+                                            "referenceName": "MySqlTable2",
+                                            "type": "DatasetReference",
+                                            "parameters": {}
+                                        }
+                                    ],
+                                    "outputs": [
+                                        {
+                                            "referenceName": "DS_ADLS_Watermark",
+                                            "type": "DatasetReference",
+                                            "parameters": {}
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "policy": {
+                    "elapsedTimeMetric": {}
+                },
+                "annotations": [],
+                "lastPublishTime": "2026-12-01T05:35:20Z"
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/datasets/MySqlTable2')]",
+                "[concat(variables('factoryId'), '/datasets/DS_ADLS_Watermark')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/PL_InsureSight_Full_Load')]",
+            "type": "Microsoft.DataFactory/factories/pipelines",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "activities": [
+                    {
+                        "name": "ForEach1",
+                        "type": "ForEach",
+                        "dependsOn": [],
+                        "userProperties": [],
+                        "typeProperties": {
+                            "items": {
+                                "value": "@createArray(\n    'customers',\n    'policies',\n    'claims',\n    'claim_assessments',\n    'claim_payments',\n    'claim_status_history'\n)",
+                                "type": "Expression"
+                            },
+                            "isSequential": true,
+                            "activities": [
+                                {
+                                    "name": "Execute Pipeline1",
+                                    "type": "ExecutePipeline",
+                                    "dependsOn": [],
+                                    "policy": {
+                                        "secureInput": false
+                                    },
+                                    "userProperties": [],
+                                    "typeProperties": {
+                                        "pipeline": {
+                                            "referenceName": "PL_MySQL_To_ADLS_Generic",
+                                            "type": "PipelineReference"
+                                        },
+                                        "waitOnCompletion": true,
+                                        "parameters": {
+                                            "p_TableName": {
+                                                "value": "@item()",
+                                                "type": "Expression"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "policy": {
+                    "elapsedTimeMetric": {}
+                },
+                "annotations": [],
+                "lastPublishTime": "2026-11-30T05:34:29Z"
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/pipelines/PL_MySQL_To_ADLS_Generic')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/PL_InsureSight_Incremental_Load')]",
+            "type": "Microsoft.DataFactory/factories/pipelines",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "activities": [
+                    {
+                        "name": "Set_Current_Watermark",
+                        "type": "SetVariable",
+                        "dependsOn": [
+                            {
+                                "activity": "Lookup_ADLS_Watermark",
+                                "dependencyConditions": [
+                                    "Succeeded"
+                                ]
+                            }
+                        ],
+                        "policy": {
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "variableName": "v_CurrentWatermark",
+                            "value": {
+                                "value": "@formatDateTime(utcNow(),'yyyy-MM-ddTHH:mm:ss.fffZ')",
+                                "type": "Expression"
+                            }
+                        }
+                    },
+                    {
+                        "name": "Copy_Incremental_MySQL_To_ADLS",
+                        "type": "Copy",
+                        "dependsOn": [
+                            {
+                                "activity": "Set_Current_Watermark",
+                                "dependencyConditions": [
+                                    "Succeeded"
+                                ]
+                            }
+                        ],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "source": {
+                                "type": "MySqlSource",
+                                "query": {
+                                    "value": "@concat(\n    'SELECT * FROM ',\n    pipeline().parameters.p_TableName,\n    ' WHERE updated_at > ''',\n    formatDateTime(\n        activity('Lookup_ADLS_Watermark').output.firstRow.watermark_value,\n        'yyyy-MM-dd HH:mm:ss.fff'\n    ),\n    ''' AND updated_at <= ''',\n    formatDateTime(\n        variables('v_CurrentWatermark'),\n        'yyyy-MM-dd HH:mm:ss.fff'\n    ),\n    ''''\n)",
+                                    "type": "Expression"
+                                }
+                            },
+                            "sink": {
+                                "type": "DelimitedTextSink",
+                                "storeSettings": {
+                                    "type": "AzureBlobFSWriteSettings"
+                                },
+                                "formatSettings": {
+                                    "type": "DelimitedTextWriteSettings",
+                                    "quoteAllText": true,
+                                    "fileExtension": ".txt"
+                                }
+                            },
+                            "enableStaging": false,
+                            "translator": {
+                                "type": "TabularTranslator",
+                                "typeConversion": true,
+                                "typeConversionSettings": {
+                                    "allowDataTruncation": true,
+                                    "treatBooleanAsNumber": false
+                                }
+                            }
+                        },
+                        "inputs": [
+                            {
+                                "referenceName": "DS_MySQL_Generic",
+                                "type": "DatasetReference",
+                                "parameters": {
+                                    "TableName": "@pipeline().parameters.p_TableName"
+                                }
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "referenceName": "DS_ADLS_Incremental",
+                                "type": "DatasetReference",
+                                "parameters": {
+                                    "TableName": "@pipeline().parameters.p_TableName",
+                                    "BatchId": {
+                                        "value": "@pipeline().RunId",
+                                        "type": "Expression"
+                                    },
+                                    "FileName": "@concat(pipeline().parameters.p_TableName,'.csv')"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "name": "PL_MySQL_To_ADLS_Customers",
+                        "type": "ExecutePipeline",
+                        "dependsOn": [],
+                        "policy": {
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "pipeline": {
+                                "referenceName": "PL_MySQL_To_ADLS_Customers",
+                                "type": "PipelineReference"
+                            },
+                            "waitOnCompletion": true,
+                            "parameters": {}
+                        }
+                    },
+                    {
+                        "name": "Lookup_ADLS_Watermark",
+                        "type": "Lookup",
+                        "dependsOn": [],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "source": {
+                                "type": "DelimitedTextSource",
+                                "storeSettings": {
+                                    "type": "AzureBlobFSReadSettings",
+                                    "recursive": true,
+                                    "enablePartitionDiscovery": false
+                                },
+                                "formatSettings": {
+                                    "type": "DelimitedTextReadSettings"
+                                }
+                            },
+                            "dataset": {
+                                "referenceName": "DS_ADLS_Watermark",
+                                "type": "DatasetReference",
+                                "parameters": {
+                                    "TableName": "@pipeline().parameters.p_TableName"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "name": "Copy_Update_Watermark",
+                        "type": "Copy",
+                        "dependsOn": [
+                            {
+                                "activity": "Copy_Incremental_MySQL_To_ADLS",
+                                "dependencyConditions": [
+                                    "Succeeded"
+                                ]
+                            }
+                        ],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "source": {
+                                "type": "MySqlSource",
+                                "query": {
+                                    "value": "@concat(\n    'SELECT ',\n    '''', pipeline().parameters.p_TableName, ''' AS table_name, ',\n    '''',\n    formatDateTime(\n        variables('v_CurrentWatermark'),\n        'yyyy-MM-dd HH:mm:ss.fff'\n    ),\n    ''' AS watermark_value, ',\n    '''SUCCESS'' AS last_run_status'\n)",
+                                    "type": "Expression"
+                                }
+                            },
+                            "sink": {
+                                "type": "DelimitedTextSink",
+                                "storeSettings": {
+                                    "type": "AzureBlobFSWriteSettings"
+                                },
+                                "formatSettings": {
+                                    "type": "DelimitedTextWriteSettings",
+                                    "quoteAllText": true,
+                                    "fileExtension": ".txt"
+                                }
+                            },
+                            "enableStaging": false,
+                            "translator": {
+                                "type": "TabularTranslator",
+                                "typeConversion": true,
+                                "typeConversionSettings": {
+                                    "allowDataTruncation": true,
+                                    "treatBooleanAsNumber": false
+                                }
+                            }
+                        },
+                        "inputs": [
+                            {
+                                "referenceName": "MySqlTable1",
+                                "type": "DatasetReference",
+                                "parameters": {}
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "referenceName": "DS_ADLS_Watermark",
+                                "type": "DatasetReference",
+                                "parameters": {
+                                    "TableName": "@pipeline().parameters.p_TableName"
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "policy": {
+                    "elapsedTimeMetric": {}
+                },
+                "parameters": {
+                    "p_TableName": {
+                        "type": "string",
+                        "defaultValue": "policies"
+                    }
+                },
+                "variables": {
+                    "v_CurrentWatermark": {
+                        "type": "String"
+                    }
+                },
+                "annotations": [],
+                "lastPublishTime": "2026-12-01T05:35:20Z"
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/datasets/DS_MySQL_Generic')]",
+                "[concat(variables('factoryId'), '/datasets/DS_ADLS_Incremental')]",
+                "[concat(variables('factoryId'), '/pipelines/PL_MySQL_To_ADLS_Customers')]",
+                "[concat(variables('factoryId'), '/datasets/DS_ADLS_Watermark')]",
+                "[concat(variables('factoryId'), '/datasets/MySqlTable1')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/PL_InsureSight_Incremental_Full_Load')]",
+            "type": "Microsoft.DataFactory/factories/pipelines",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "activities": [
+                    {
+                        "name": "ForEach_Incremental_Tables",
+                        "type": "ForEach",
+                        "dependsOn": [],
+                        "userProperties": [],
+                        "typeProperties": {
+                            "items": {
+                                "value": "@createArray(\n    'customers',\n    'policies',\n    'claims',\n    'claim_assessments',\n    'claim_payments',\n    'claim_status_history'\n)",
+                                "type": "Expression"
+                            },
+                            "isSequential": true,
+                            "activities": [
+                                {
+                                    "name": "Execute_Incremental_Load",
+                                    "type": "ExecutePipeline",
+                                    "dependsOn": [],
+                                    "policy": {
+                                        "secureInput": false
+                                    },
+                                    "userProperties": [],
+                                    "typeProperties": {
+                                        "pipeline": {
+                                            "referenceName": "PL_InsureSight_Incremental_Load",
+                                            "type": "PipelineReference"
+                                        },
+                                        "waitOnCompletion": true,
+                                        "parameters": {
+                                            "p_TableName": {
+                                                "value": "@item()",
+                                                "type": "Expression"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "policy": {
+                    "elapsedTimeMetric": {}
+                },
+                "annotations": [],
+                "lastPublishTime": "2026-12-01T05:35:20Z"
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/pipelines/PL_InsureSight_Incremental_Load')]"
+            ]
+        }
+    ]
+}

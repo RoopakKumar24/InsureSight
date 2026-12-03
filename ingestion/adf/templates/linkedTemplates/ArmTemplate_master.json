@@ -1,0 +1,77 @@
+{
+    "$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "factoryName": {
+            "type": "string",
+            "metadata": "Data Factory name",
+            "defaultValue": "InsureSight"
+        },
+        "LS_MySQL_InsureSight_password": {
+            "type": "secureString",
+            "metadata": "Secure string for 'password' of 'LS_MySQL_InsureSight'"
+        },
+        "LS_MySQL_InsureSight_properties_typeProperties_server": {
+            "type": "string",
+            "defaultValue": "127.0.0.1"
+        },
+        "LS_MySQL_InsureSight_properties_typeProperties_database": {
+            "type": "string",
+            "defaultValue": "insuresight"
+        },
+        "LS_MySQL_InsureSight_properties_typeProperties_username": {
+            "type": "string",
+            "defaultValue": "insuresight_user"
+        },
+        "AzureDataLakeStorage1_properties_typeProperties_url": {
+            "type": "string",
+            "defaultValue": "https://roopakdataengdev2026.dfs.core.windows.net/"
+        },
+        "containerUri": {
+            "type": "string",
+            "metadata": "URI to storage account containing linked ARM templates"
+        },
+        "containerSasToken": {
+            "type": "string",
+            "metadata": "Sas token to storage account containing linked ARM templates"
+        }
+    },
+    "variables": {
+        "factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+    },
+    "resources": [
+        {
+            "name": "InsureSight_ArmTemplate_0",
+            "type": "Microsoft.Resources/deployments",
+            "apiVersion": "2024-03-01",
+            "properties": {
+                "mode": "incremental",
+                "templateLink": {
+                    "uri": "[concat(parameters('containerUri'), '/ArmTemplate_0.json', parameters('containerSasToken'))]",
+                    "contentVersion": "1.0.0.0"
+                },
+                "parameters": {
+                    "factoryName": {
+                        "value": "[parameters('factoryName')]"
+                    },
+                    "LS_MySQL_InsureSight_password": {
+                        "value": "[parameters('LS_MySQL_InsureSight_password')]"
+                    },
+                    "LS_MySQL_InsureSight_properties_typeProperties_server": {
+                        "value": "[parameters('LS_MySQL_InsureSight_properties_typeProperties_server')]"
+                    },
+                    "LS_MySQL_InsureSight_properties_typeProperties_database": {
+                        "value": "[parameters('LS_MySQL_InsureSight_properties_typeProperties_database')]"
+                    },
+                    "LS_MySQL_InsureSight_properties_typeProperties_username": {
+                        "value": "[parameters('LS_MySQL_InsureSight_properties_typeProperties_username')]"
+                    },
+                    "AzureDataLakeStorage1_properties_typeProperties_url": {
+                        "value": "[parameters('AzureDataLakeStorage1_properties_typeProperties_url')]"
+                    }
+                }
+            },
+            "dependsOn": []
+        }
+    ]
+}
